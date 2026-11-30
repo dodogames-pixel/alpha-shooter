@@ -1,0 +1,190 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>ALPHA SHOOTER</title>
+<style>
+:root{--bg:#05010f;--fg:#e8f0ff;--ac:#ffd23f;--pn:#14103a;--bd:#6cf;--ok:#3d6;--no:#f45;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:'Courier New',monospace}
+body{display:flex;justify-content:center;min-height:100%}
+#w{position:relative;width:100%;max-width:960px;aspect-ratio:8/5;align-self:center}
+canvas#c{width:100%;height:100%;image-rendering:pixelated;display:block;background:#000}
+.ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;background:rgba(5,1,20,.95);overflow:auto;padding:8px;box-sizing:border-box;text-align:center;font-size:clamp(11px,2vw,16px)}
+.ov.on{display:flex}
+button{font:inherit;font-weight:bold;color:#fff;background:#2a1f7a;border:3px solid var(--bd);box-shadow:3px 3px 0 #000;padding:5px 12px;cursor:pointer;border-radius:0}
+button:hover:not(:disabled){background:#4630c8}button:disabled{opacity:.4;cursor:not-allowed}button.on{border-color:var(--ac);background:#5a2aa8}
+h1{margin:0;font-size:clamp(24px,6vw,52px);color:var(--ac);letter-spacing:4px;text-shadow:3px 3px 0 #f2a,6px 6px 0 #000;direction:ltr}
+h2,h3{margin:2px}.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;width:100%}
+.card{background:var(--pn);border:3px solid #446;padding:4px;display:flex;flex-direction:column;align-items:center;gap:3px}.card.eq{border-color:var(--ac)}
+.card canvas,#q canvas{image-rendering:pixelated}.card canvas{width:64px;height:58px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(560px,95%)}
+input{font:inherit;font-size:1.3em;width:5em;text-align:center;background:#000;color:var(--ac);border:3px solid var(--bd)}
+.chip{margin:2px;direction:ltr}.area{min-height:2.2em;border:3px dashed #668;width:min(520px,95%);direction:ltr;display:flex;flex-wrap:wrap;justify-content:center}
+.pts{color:var(--ac);font-size:1.3em}#ex{position:absolute;left:6px;bottom:6px;z-index:5;display:none;padding:2px 8px;font-size:clamp(10px,1.8vw,14px);background:#7a1f2a;border-color:#f66}.ov>:first-child{margin-top:auto}.ov>:last-child{margin-bottom:auto}.col{display:flex;flex-direction:column;gap:5px;width:min(220px,70%)}.col button{padding:3px 10px}#menu h1{font-size:clamp(20px,4.5vw,40px)}
+</style></head><body>
+<div id="w"><canvas id="c"></canvas>
+<div class="ov on" id="menu"></div><div class="ov" id="shop"></div><div class="ov" id="set"></div><div class="ov" id="how"></div><div class="ov" id="q"></div><div class="ov" id="go"></div><button id="ex" onclick="G=null;K={};menu()">✖ יציאה</button></div>
+<script>
+const $=s=>document.querySelector(s),cv=$('#c'),cx=cv.getContext('2d'),W=400,H=250;cv.width=W;cv.height=H;cx.imageSmoothingEnabled=false;
+let S={pts:0,own:[0],eq:0,mode:'math',snd:1};
+try{Object.assign(S,JSON.parse(localStorage.getItem('alpha')||'{}'))}catch(e){}
+if(S.mode=='exam')S.mode='math';
+const EE='⚠ מצב מבחן לא אפשרי באנגלית – אי אפשר להסביר למה מילה היא מילה. בחרו חשבון או מדעים, או כבו את מצב המבחן.';
+function tryPlay(f){if(S.exam&&S.mode=='eng'){beep(150,.3);$('#menu').scrollTop=0;return}play(f)}
+const save=()=>{try{localStorage.setItem('alpha',JSON.stringify(S))}catch(e){}};
+const show=id=>{document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));if(id)$(id).classList.add('on')};
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[rnd(0,a.length-1)],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const sh=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const L=t=>`<bdi dir="ltr">${t}</bdi>`;
+const FN=`Five Nights at Freddy's והדמויות שלה שייכות ל-Scott Cawthon. זהו פרויקט מעריצים לא רשמי וללא כוונת רווח, שאינו קשור ל-Scott Cawthon או מאושר על ידו. כל הספרייטים כאן מקוריים.`;
+let ac;function beep(f,d=.08,t='square'){if(!S.snd)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.value=.04;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+// ---- skins ----
+const SH=[["....a....","...aca...","...aca...","..aacaa..",".baacaab.","bbaaaaabb","b.a.a.a.b","..b...b.."],["....a....","...aaa...","..bacab..",".bbaaabb.","bbaacaabb","ba.aaa.ab","b...a...b","....b...."],["....a....","....a....","...aca...","...aca...","..aaaaa..",".aabaaba.","aab.a.baa","ab.....ba"]];
+const SK=[["קלאסי",['#4af','#fff','#ff4'],0,'#ff0',0],["להבה אדומה",['#e33','#fa0','#fff'],1,'#f80',0],["ירוק רעל",['#3d3','#082','#ff0'],2,'#0f0',0],["סגול קוסמי",['#a4f','#40a','#8ff'],0,'#f8f',0],["זהב מלכותי",['#fc3','#a60','#fff'],1,'#fff',2],["כסף כפול ירי",['#bbb','#555','#f44'],2,'#f44',1],
+["בהשראת ג׳וג׳ו",['#a5f','#fd4','#4ff'],2,'#a5f',1],["בהשראת ג׳וג׳וטסו קייזן",['#223','#48f','#f4f'],0,'#48f',2],["בהשראת וואן פיס",['#d22','#fd5','#fff'],1,'#fd5',0],["בהשראת דרגון בול",['#f80','#28f','#ff4'],2,'#ff4',2],["בהשראת נארוטו",['#f90','#222','#fff'],0,'#f90',1],["בהשראת דמון סלייר",['#2a6','#111','#f55'],1,'#4f8',0],["כלב",['#c84','#841','#fff'],0,'#fc8',0],["חתול",['#fa5','#fff','#4c4'],1,'#fff',1],["קפיברה",['#a74','#642','#fc8'],2,'#8c4',0],["בהשראת פרדי",['#852','#222','#fd4'],1,'#fa4',0],["בהשראת בוני",['#85f','#c33','#fff'],2,'#c8f',0],["בהשראת צ׳יקה",['#fd2','#f80','#f8f'],0,'#fd2',0],["בהשראת פוקסי",['#c33','#fa0','#fff'],1,'#f55',1],["בהשראת גולדן פרדי",['#fd0','#a80','#fff'],1,'#fe5',2],["פנדה",['#eee','#222','#fff'],1,'#fff',0],["שועל",['#f73','#fff','#222'],2,'#fa5',0],["אריה",['#fb3','#a62','#fff'],0,'#fd5',1],["פינגווין",['#223','#fa3','#fff'],1,'#8cf',0],["צב",['#4b4','#8a5','#fd8'],0,'#7e4',0],["דולפין",['#5af','#cde','#fff'],2,'#8ef',1],["בהשראת הפאפט",['#eee','#222','#f5a'],2,'#f5a',0],["בהשראת מנגל",['#eee','#f8a','#fd4'],1,'#f8a',1],["בהשראת בלון בוי",['#38f','#e33','#fff'],0,'#e33',0]].map(a=>({n:a[0],c:a[1],sh:a[2],b:a[3],fx:a[4]}));
+function ship(c,x,y,i,s){const k=SK[i],m=SH[k.sh];m.forEach((r,j)=>[...r].forEach((ch,q)=>{if(ch!='.'){c.fillStyle=k.c['abc'.indexOf(ch)];c.fillRect(x+q*s,y+j*s,s,s)}}))}
+// ---- menus ----
+function menu(){const M={math:'🔢 חשבון',sci:'🔬 מדעים',eng:'🔤 אנגלית'};
+$('#menu').innerHTML=`<h1>ALPHA SHOOTER</h1><div class="pts">⭐ נקודות: ${S.pts}</div>${S.exam&&S.mode=='eng'?`<div style="color:var(--no);font-size:.8em;max-width:90%">${EE}</div>`:''}<div class="col"><button onclick="tryPlay()" style="border-color:var(--ac)">▶ שחק</button><button onclick="tryPlay(1)" style="border-color:#f84">🍕 מסע FNAF</button><button onclick="shop()">🛒 חנות</button>${Object.keys(M).map(k=>`${k=='exam'?'<small>— מבחן: עם הסבר —</small>':''}<button class="${S.mode==k?'on':''}" onclick="S.mode='${k}';save();menu()">${M[k]}${S.mode==k?' ✔':''}</button>`).join('')}<button class="${S.exam?'on':''}" onclick="S.exam=!S.exam;save();menu()">📝 מצב מבחן: ${S.exam?'פעיל ✔':'כבוי'}</button><button onclick="sett()">⚙ הגדרות</button><button onclick="show('#how')">📖 הוראות</button></div><small style="font-size:.6em;opacity:.7;max-width:90%">${FN}</small>`;show('#menu')}
+$('#how').innerHTML=`<h2>הוראות</h2><p>W ↑ &nbsp; A ← &nbsp; S ↓ &nbsp; D → &nbsp; | &nbsp; רווח = ירי</p><p>הפילו את כל מפתחות הדלת העוינים בסיבוב וקבלו נקודה אחת.<br>כשמפתח פוגע בכם – המשחק נעצר ותצטרכו לענות על שאלה. תשובה שגויה עולה בחיים.<br>Esc – חזרה לתפריט. בחנות כל סקין עולה 5 נקודות.<br>📝 מצב מבחן (מתג בתפריט, חשבון או מדעים בלבד): אחרי כל תשובה צריך גם להסביר במילים שלכם למה (לפחות 3 מילים).<br>🍕 מסע FNAF: 5 לילות של מפתחות ואז קרב מול ספרינגטראפ. נצחו כדי לפתוח את גולדן פרדי!</p><small>${FN}</small><button onclick="menu()">חזרה</button>`;
+function sett(){$('#set').innerHTML=`<h2>הגדרות</h2><button onclick="S.snd^=1;save();sett()">צלילים: ${S.snd?'פעיל':'כבוי'}</button><button onclick="if(confirm('למחוק את כל ההתקדמות?')){S={pts:0,own:[0],eq:0,mode:'math',snd:1};save();menu()}">🗑 איפוס התקדמות</button><button onclick="menu()">חזרה</button>`;show('#set')}
+function shop(){const card=i=>{const k=SK[i],o=S.own.includes(i);return`<div class="card ${S.eq==i?'eq':''}"><canvas width="36" height="32" id="sk${i}"></canvas><small>${k.n}</small>${o?(S.eq==i?'<b>✔ מצויד</b>':`<button onclick="eqp(${i})">צייד</button>`):`${i==19?'<small>🔒 נפתח במסע FNAF</small>':`<button ${S.pts<5?'disabled':''} onclick="buy(${i})">🔒 קנה · 5⭐</button>`}`}</div>`};
+$('#shop').innerHTML=`<h2>חנות סקינים · <span class="pts">⭐ ${S.pts}</span></h2><b>סקינים רגילים</b><div class="grid">${[0,1,2,3,4,5].map(card).join('')}</div><b>בהשראת אנימה</b><div class="grid">${[6,7,8,9,10,11].map(card).join('')}</div><b>חיות</b><div class="grid">${[12,13,14,20,21,22,23,24,25].map(card).join('')}</div><b>בהשראת Five Nights at Freddy's</b><div class="grid">${[15,16,17,18,26,27,28,19].map(card).join('')}</div><small style="font-size:.7em;opacity:.8">${FN}</small><button onclick="menu()">חזרה</button>`;
+SK.forEach((_,i)=>{const c=$('#sk'+i).getContext('2d');c.fillStyle='#0a0630';c.fillRect(0,0,36,32);ship(c,0,0,i,4)});show('#shop')}
+function buy(i){if(S.pts<5||i==19||S.own.includes(i))return;S.pts-=5;S.own.push(i);S.eq=i;save();beep(880,.2);shop()}
+function eqp(i){if(S.own.includes(i)){S.eq=i;save();shop()}}
+// ---- questions ----
+const mc=(h,c,w,e,ltr)=>({t:'mc',h,o:sh([c,...w]),c,e,ltr});
+const fmt=n=>n<0?`(${n})`:n;
+function mathQ(d){const r=Math.random();if(d>=2&&r<.25)return geoQ();
+const lim=[0,10,12,12,15,20][d],neg=d>=2,ops=d<3?['+','-']:d<4?['+','-','×']:['+','-','×','÷','m'],op=pick(ops);let a=rnd(neg?-lim:1,lim),b=rnd(neg?-lim:1,lim),ans,s;
+if(op=='×'){a=rnd(neg?-9:2,9);b=rnd(2,9)}
+if(op=='÷'){b=pick([-1,1,2,3,4,5,6,7].filter(x=>neg||x>0));ans=rnd(neg?-9:1,9);a=b*ans}
+if(op=='m'){const c=rnd(2,6);a=rnd(1,9);b=rnd(2,9);ans=a+b*c;s=`${a} + ${b} × ${c}`}
+else{ans=op=='+'?a+b:op=='-'?a-b:op=='×'?a*b:ans;s=`${fmt(a)} ${op} ${fmt(b)}`}
+const e=`התשובה: ${L(s+' = '+ans)}`,h=`כמה זה ${L(s+' = ?')}`;
+if(Math.random()<.5)return{t:'num',h,c:ans,e};
+return mc(h,ans,[...new Set([ans+1,ans-1,-ans,ans+2,ans+10])].filter(x=>x!=ans).slice(0,3),e,1)}
+function geoQ(){const v=rnd(0,2),th=Math.random()*6.28,l1=rnd(40,60),l2=rnd(40,60),R=[120+rnd(-15,15),88+rnd(-8,8)];
+const P=[[R[0]+l1*Math.cos(th),R[1]+l1*Math.sin(th)],[R[0]-l2*Math.sin(th),R[1]+l2*Math.cos(th)]];P.splice(v,0,R);const k=rnd(0,2);
+if(k==2){const x=rnd(20,70);return mc(`במשולש ישר זווית אחת היא 90° ואחרת ${x}°. כמה מעלות הזווית השלישית?`,90-x+'°',[x+'°',(180-x)+'°',(90+x)+'°'],`סכום זוויות משולש הוא 180°: 180−90−${x} = ${90-x}`,1)}
+return{t:'geo',k,P,v,h:k?'לחצו על היתר (הצלע שמול הזווית הישרה)':'לחצו על הזווית הישרה (90°) במשולש ABC',e:k?`היתר הוא הצלע מול ∠${'ABC'[v]}.`:`∠${'ABC'[v]} = 90°`,c:null}}
+const nq=(h,v,e)=>Math.random()<.5?{t:'num',h,c:v,e}:mc(h,v,[...new Set([v+1,v-1,-v,v+2,v*2,v+10])].filter(x=>x!=v).slice(0,3),e,1);
+const sg=n=>n<0?`− ${-n}`:`+ ${n}`,gcd=(a,b)=>b?gcd(b,a%b):a,fr=(n,d)=>{const g=gcd(Math.abs(n),d);return d/g==1?`${n/g}`:`${n/g}/${d/g}`};
+const ang=(h,v,e)=>mc(h,v+'°',[...new Set([180-v,v+10,v-10,v+20].map(x=>x+'°'))].filter(x=>x!=v+'°').slice(0,3),e,1);
+const MG={
+sg(){const o=pick(['+','−','×']),a=o=='×'?rnd(-9,9):rnd(-20,20),b=o=='×'?rnd(-9,9):rnd(-20,20),v=o=='+'?a+b:o=='−'?a-b:a*b;return nq(`חשבו: ${L(fmt(a)+' '+o+' '+fmt(b))}`,v,`התשובה: ${v}`)},
+ord(){const a=rnd(-9,9),b=rnd(2,9),c=rnd(-6,9),e=rnd(-6,9),v=a+b*(c-e);return nq(`חשבו לפי סדר פעולות החשבון: ${L(`${a} + ${b} × (${c} − ${fmt(e)})`)}`,v,`קודם סוגריים, אחר כך כפל, ואז חיבור: ${v}`)},
+pw(){const b=rnd(-5,5)||2,n=rnd(2,4),v=b**n;return nq(`חשבו: ${L(`(${b})<sup>${n}</sup>`)}`,v,`${b} כפול עצמו ${n} פעמים = ${v}. מינוס בחזקה זוגית נותן חיובי.`)},
+eq1(){const x=rnd(-12,12),a=rnd(2,9),t=rnd(0,2),s=t==0?`x + ${a} = ${x+a}`:t==1?`x − ${a} = ${x-a}`:`${a}x = ${a*x}`;return nq(`פתרו את המשוואה ${L(s)} — מה ערך x?`,x,`x = ${x}`)},
+eq2(){const x=rnd(-9,9),a=rnd(2,8),b=rnd(-12,12)||3;return nq(`פתרו: ${L(`${a}x ${sg(b)} = ${a*x+b}`)} — מה ערך x?`,x,`מעבירים אגף ומחלקים ב-${a}: x = ${x}`)},
+eq3(){const x=rnd(-8,8),a=rnd(3,9),c=rnd(1,a-1),b=rnd(-10,10),dd=a*x+b-c*x;return nq(`פתרו: ${L(`${a}x ${sg(b)} = ${c}x ${sg(dd)}`)} — מה ערך x?`,x,`מרכזים איברי x באגף אחד: ${a-c}x = ${dd-b}, ולכן x = ${x}`)},
+simp(){const a=rnd(2,9),b=rnd(2,9),c=rnd(1,Math.min(6,a+b-1)),v=a+b-c,w=[...new Set([a+b+c,a*b+c,v+2,v+3,v-1].filter(z=>z!=v&&z>0))].slice(0,3).map(z=>z+'x');return mc(`פשטו: ${L(`${a}x + ${b}x − ${c}x`)}`,v+'x',w,`מחברים ומחסרים מקדמים: ${a}+${b}−${c} = ${v}`,1)},
+pct(){const p=pick([5,10,20,25,50,75]),n=rnd(1,12)*20,v=p*n/100;return nq(`כמה הם ${p}% מ-${n}?`,v,`${n} × ${p}/100 = ${v}`)},
+pct2(){const p=pick([10,20,25,50]),n=rnd(2,15)*20,v=n-n*p/100;return nq(`מחיר חולצה ${n} ₪ והיא הוזלה ב-${p}%. מה המחיר החדש (בשקלים)?`,v,`ההנחה ${n*p/100} ₪, לכן ${n} − ${n*p/100} = ${v}`)},
+area(){const a=rnd(3,15),b=rnd(2,12),t=rnd(0,3),bb=rnd(2,10)*2;if(t==0)return nq(`למלבן אורך ${a} ס״מ ורוחב ${b} ס״מ. מה שטחו (בסמ״ר)?`,a*b,`שטח מלבן = אורך × רוחב`);if(t==1)return nq(`למלבן אורך ${a} ס״מ ורוחב ${b} ס״מ. מה היקפו (בס״מ)?`,2*(a+b),`היקף = 2 × (${a}+${b})`);if(t==2)return nq(`במשולש בסיס ${bb} ס״מ וגובה ${b} ס״מ. מה שטחו (בסמ״ר)?`,bb*b/2,`שטח משולש = בסיס × גובה ÷ 2`);return nq(`לטרפז בסיסים ${a} ו-${a+4} ס״מ וגובה ${b*2} ס״מ. מה שטחו (בסמ״ר)?`,(2*a+4)*b,`שטח טרפז = (סכום הבסיסים × גובה) ÷ 2`)},
+avg(){const m=rnd(10,25),a=m+rnd(-3,3),b=m+rnd(-3,3),c=m+rnd(-3,3),d=4*m-a-b-c;return nq(`מה הממוצע של המספרים ${L(a+', '+b+', '+c+', '+d)}?`,m,`סכום המספרים ${4*m} ÷ 4 = ${m}`)},
+frac(){const b=pick([2,3,4,5,6]),e=pick([2,3,4,6].filter(z=>z!=b)),a=rnd(1,Math.max(1,b-1)),c=rnd(1,Math.max(1,e-1)),n=a*e+c*b,dn=b*e,v=fr(n,dn),w=[...new Set([`${a+c}/${b+e}`,`${n+1}/${dn}`,`${n-1}/${dn}`,`${n}/${dn+1}`].filter(z=>z!=v))].slice(0,3);return mc(`חשבו: ${L(`${a}/${b} + ${c}/${e}`)}`,v,w,`מכנה משותף ${dn}: ${n}/${dn} = ${v}`,1)},
+ratio(){const a=rnd(2,5),b=pick([1,2,3,4,6].filter(z=>z!=a)),k=rnd(2,6);return nq(`היחס בין בנים לבנות בכיתה הוא ${L(a+':'+b)}. יש ${a*k} בנים. כמה בנות יש?`,b*k,`כל חלק שווה ${k}, לכן ${b} × ${k} = ${b*k}`)}};
+function geoQ7(){if(Math.random()<.45)return geoQ();const a=rnd(30,80),b=rnd(30,70),t=rnd(0,4);
+if(t==0)return ang(`במשולש שתי זוויות הן ${a}° ו-${b}°. כמה מעלות הזווית השלישית?`,180-a-b,`סכום זוויות משולש הוא 180°: 180−${a}−${b}`);
+if(t==1)return ang(`זווית חיצונית למשולש: שתי הזוויות הפנימיות שאינן צמודות לה הן ${a}° ו-${b}°. כמה מעלות הזווית החיצונית?`,a+b,`זווית חיצונית שווה לסכום שתי הפנימיות הלא-צמודות: ${a}+${b}`);
+if(t==2)return ang(`שתי זוויות צמודות על ישר. אחת מהן ${a+30}°. כמה מעלות השנייה?`,150-a,`זוויות צמודות מסתכמות ב-180°`);
+if(t==3)return ang(`שני ישרים מקבילים נחתכים על ידי ישר שלישי. זווית אחת היא ${a+20}°. כמה מעלות הזווית החד-צדדית לה?`,160-a,`זוויות חד-צדדיות בין מקבילים מסתכמות ב-180°`);
+return ang(`במשולש שווה שוקיים זווית הראש היא ${2*a}°. כמה מעלות כל זווית בסיס?`,90-a,`(180−${2*a}) ÷ 2 = ${90-a}`)}
+function mathQ7(d){const o=pick(['+','−']),m=[0,6,10,15,20,30][d];let a=rnd(-m,m),b=rnd(-m,m);if(a>=0&&b>=0)a=-(a||1);const v=o=='+'?a+b:a-b;return nq(`חשבו: ${L(fmt(a)+' '+o+' '+fmt(b)+' = ?')}`,v,o=='+'?`${fmt(a)} + ${fmt(b)} = ${v}`:`חיסור של ${fmt(b)} שווה לחיבור של ${-b}: ${a} + ${fmt(-b)} = ${v}`)}
+function seg(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],t=cl(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy),0,1);return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+const SCI=`איך נעים החלקיקים במוצק?|רועדים במקומם ומסודרים בצפיפות|נעים מהר בכל הכיוונים|זורמים בחופשיות ללא סדר|עומדים ללא תנועה כלל|במוצק החלקיקים קרובים, מסודרים ורועדים סביב מקומם.
+איך נעים החלקיקים בנוזל?|קרובים זה לזה ונעים ומחליקים זה על פני זה|מסודרים במקום קבוע|רחוקים מאוד זה מזה|אינם נעים|בנוזל החלקיקים נוגעים זה בזה אך אינם קבועים במקום.
+איך נעים החלקיקים בגז?|רחוקים זה מזה ונעים מהר בכל הכיוונים|רועדים במקום|צמודים ומסודרים|מחליקים לאט זה על זה|בגז יש רווחים גדולים בין החלקיקים והם נעים בחופשיות.
+מעבר מגז לנוזל נקרא:|התעבות|אידוי|התכה|קפיאה|בהתעבות גז מתקרר והופך לנוזל (טיפות על כוס קרה).
+מעבר מנוזל למוצק נקרא:|קפיאה|התכה|אידוי|התעבות|בקפיאה נוזל מתקרר והופך למוצק.
+מעבר ממוצק לנוזל נקרא:|התכה|קפיאה|התעבות|אידוי|בהתכה מוצק מתחמם והופך לנוזל.
+מעבר מנוזל לגז נקרא:|אידוי|התעבות|קפיאה|התכה|באידוי נוזל מתחמם והופך לגז.
+איזה מצב צבירה בעל צורה וגודל קבועים?|מוצק|נוזל|גז|כולם|רק למוצק יש צורה וגודל קבועים.
+איזה מצב צבירה מקבל את צורת הכלי אך נפחו קבוע?|נוזל|מוצק|גז|אף אחד|נוזל זורם ומקבל את צורת הכלי, אך נפחו נשאר קבוע.
+איזה מצב צבירה קל ביותר לדחיסה?|גז|מוצק|נוזל|כולם באותה מידה|בגז יש הרבה רווח בין החלקיקים, ולכן אפשר לדחוס אותו.
+מה קורה לחלקיקים כשמחממים חומר?|נעים מהר יותר|נעים לאט יותר|נעלמים|נעצרים|חום מעלה את האנרגיה והמהירות של החלקיקים.
+באיזו טמפרטורה קופאים מים?|0°C|100°C|50°C|-100°C|מים קופאים ב-0 מעלות צלזיוס.
+באיזו טמפרטורה רותחים מים (בגובה פני הים)?|100°C|0°C|37°C|10°C|מים רותחים ב-100 מעלות צלזיוס.
+מעבר ישיר ממוצק לגז (כמו קרח יבש) נקרא:|המראה|התכה|התעבות|קפיאה|בהמראה חומר עובר ממוצק לגז בלי להפוך לנוזל.
+למה גז ממלא את כל הכלי?|החלקיקים נעים בחופשיות ורחוקים זה מזה|החלקיקים קבועים במקום|החלקיקים כבדים מאוד|אין בו חלקיקים|חלקיקי גז מתפזרים בכל הנפח הזמין.`.split('\n').map(l=>l.split('|'));
+const ST=['מוצק','נוזל','גז'];
+function parts(c,st,w,h){c.fillStyle='#0a0630';c.fillRect(0,0,w,h);c.fillStyle=['#5af','#5fd','#fff'][st];
+if(st==0)for(let i=0;i<6;i++)for(let j=0;j<4;j++)c.fillRect(9+i*12,8+j*12,9,9);
+else if(st==1)for(let j=0;j<3;j++)for(let i=0;i<7;i++)c.fillRect(4+i*12+(i*7+j*3)%5-2,h-12-j*11-(i*3)%3,9,9);
+else{let s=7;for(let i=0;i<6;i++){s=s*9301%49297+233;const x=s%(w-10);s=s*9301%49297+233;c.fillRect(x,s%(h-10),8,8)}}}
+function sciQ(){const r=Math.random();if(r<.2){const s=rnd(0,2);return{t:'mc',h:'איזה מצב צבירה מתואר באיור?',o:sh(ST),c:ST[s],e:`באיור מוצג ${ST[s]}.`,d:s}}
+if(r<.4){const s=rnd(0,2);return{t:'dg',h:`איזה איור מתאר חומר במצב ${ST[s]}?`,s,c:ST[s],e:`האיור הנכון הוא ${ST[s]}: ${['חלקיקים צפופים ומסודרים','חלקיקים צמודים אך לא מסודרים','חלקיקים רחוקים ומפוזרים'][s]}.`}}
+const q=pick(SCI);return mc(q[0],q[1],q.slice(2,5),q[5])}
+const VOC=`cat חתול,dog כלב,book ספר,house בית,water מים,apple תפוח,school בית ספר,red אדום,big גדול,happy שמח,friend חבר,sun שמש,tree עץ,car מכונית,window חלון,kitchen מטבח,library ספרייה,always תמיד,beautiful יפה,dangerous מסוכן,expensive יקר,answer תשובה,weather מזג אוויר,difficult קשה,environment סביבה,improve לשפר,journey מסע,knowledge ידע,decision החלטה,experience ניסיון,enough מספיק`.split(',').map(x=>{const i=x.indexOf(' ');return[x.slice(0,i),x.slice(i+1)]});
+const FIL=`I ___ a student.|am|is,are|"I" הולך עם am.|1
+My sister ___ a doctor.|is|are,am|גוף שלישי יחיד: is.|1
+They ___ playing football now.|are|is,am|They + are.|1
+She ___ to school every day.|goes|go,going|הוספת es לגוף שלישי יחיד.|2
+There ___ two books on the table.|are|is,am|ברבים משתמשים ב-are.|2
+I ___ breakfast yesterday.|ate|eat,eaten|עבר של eat הוא ate.|3
+He is ___ than his brother.|taller|tall,tallest|השוואה: taller than.|3
+We ___ to the park tomorrow.|will go|went,goes|עתיד: will + פועל.|3
+Have you ___ your homework?|done|did,do|Present Perfect דורש done.|4
+If it rains, we ___ at home.|will stay|stayed,staying|תנאי: if + הווה, will + פועל.|4
+This is the ___ movie I have seen.|best|good,better|ההגבהה: the best.|5
+I don't have ___ money.|any|some,a|במשפט שלילי משתמשים ב-any.|5`.split('\n').map(l=>l.split('|'));
+const RD=[["Dan has a red ball. He plays in the park.","מה יש לדן?","כדור אדום",["כלב אדום","ספר","מכונית"]],["It is cold today. Mia wears a coat.","למה מיה לובשת מעיל?","קר היום",["חם היום","יורד גשם","היא הולכת לישון"]],["Tom reads a book in the library every Friday.","איפה טום קורא?","בספרייה",["בבית","בגינה","בבית הספר"]]];
+const BLD=[["אני אוהב לקרוא ספרים","I like to read books"],["היא החברה הכי טובה שלי","She is my best friend"],["אנחנו נוסעים לבית הספר באוטובוס","We go to school by bus"],["הוא לא אוהב חלב","He does not like milk"],["הם משחקים בגינה","They are playing in the garden"],["אחי יודע לשחות טוב מאוד","My brother can swim very well"]];
+function engQ(d){const r=Math.random(),pool=VOC.slice(0,Math.min(VOC.length,10+d*7));
+if(r<.3){const w=pick(pool),o=sh(pool.filter(x=>x!=w)).slice(0,3);return mc(`איך אומרים "${w[1]}" באנגלית?`,w[0],o.map(x=>x[0]),`${L(w[0])} = ${w[1]}`,1)}
+if(r<.55){const w=pick(pool),o=sh(pool.filter(x=>x!=w)).slice(0,3);return mc(`מה פירוש המילה ${L(w[0])}?`,w[1],o.map(x=>x[1]),`${L(w[0])} = ${w[1]}`)}
+if(r<.8){const f=pick(FIL.filter(x=>+x[4]<=d+1));return mc(`השלימו: ${L(f[0])}`,f[1],f[2].split(','),f[3],1)}
+if(r<.88||d<2){const q=pick(RD);return mc(`${L(q[0])}<br>${q[1]}`,q[2],q[3],'התשובה כתובה במשפט.')}
+const b=pick(BLD.slice(0,Math.min(6,d+2)));return{t:'bd',h:`בנו את המשפט באנגלית:<br><b>${b[0]}</b>`,w:sh(b[1].split(' ')),c:b[1],e:L(b[1])}}
+function mkQ(){const d=Math.min(5,G.round),f=S.mode=='math'?mathQ7:S.mode=='sci'?sciQ:engQ;let q;for(let i=0;i<8;i++){q=f(d);if(!G.seen.includes(q.h))break}G.seen.push(q.h);if(G.seen.length>12)G.seen.shift();return q}
+function ask(cb){const q=mkQ(),p=$('#q');let done=0;
+const fin=ok=>{if(done)return;if(!G||!G.exam)return fin2(ok);p.innerHTML=`<h3>${ok?'✔ התשובה נכונה':'✘ התשובה לא נכונה'}</h3><div>הסבירו במילים שלכם למה (לפחות 3 מילים):</div><textarea id="ex2" rows="3" style="width:min(420px,90%);font:inherit;background:#000;color:var(--ac);border:3px solid var(--bd)"></textarea><button id="exb">שלח הסבר</button>`;$('#exb').onclick=()=>{if($('#ex2').value.trim().split(' ').filter(Boolean).length<3){$('#ex2').style.borderColor='#f45';return}fin2(ok)};$('#ex2').focus()};const fin2=ok=>{if(done)return;done=1;beep(ok?660:150,.25);p.innerHTML=`<h2 style="color:var(--${ok?'ok':'no'})">${ok?'נכון! ✔':'לא נכון ✘'}</h2><p>${q.e||''}</p>${!ok&&q.c!=null&&q.t!='geo'?`<p>התשובה הנכונה: ${L(q.c)}</p>`:''}<button id="nx" autofocus>המשך ◄</button>`;$('#nx').onclick=()=>{show();cb(ok)};$('#nx').focus()};
+const hd=`<h3>⚠ פגיעה! ענו כדי להמשיך</h3><div>${q.h}</div>`;
+if(q.t=='mc'){p.innerHTML=hd+(q.d!=null?'<canvas id="qd" width="90" height="64" style="width:180px"></canvas>':'')+`<div class="opts">${q.o.map((o,i)=>`<button data-i="${i}">${q.ltr?L(o):o}</button>`).join('')}</div>`;if(q.d!=null)parts($('#qd').getContext('2d'),q.d,90,64);p.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>fin(q.o[b.dataset.i]==q.c))}
+else if(q.t=='num'){p.innerHTML=hd+'<input id="in" type="number" inputmode="numeric"><button id="ok">אישור</button>';const go=()=>{const v=$('#in').value;if(v!=='')fin(+v===q.c)};$('#ok').onclick=go;$('#in').onkeydown=e=>{if(e.key=='Enter')go()};$('#in').focus()}
+else if(q.t=='geo'){p.innerHTML=hd+'<canvas id="gc" width="240" height="180" style="width:min(380px,80%);background:#0a0630;border:3px solid var(--bd);cursor:crosshair"></canvas>';const c=$('#gc'),g=c.getContext('2d');g.font='bold 14px monospace';g.strokeStyle='#ffd23f';g.lineWidth=2;g.fillStyle='#fff';g.beginPath();q.P.forEach((a,i)=>i?g.lineTo(...a):g.moveTo(...a));g.closePath();g.stroke();q.P.forEach((a,i)=>g.fillText('ABC'[i],a[0]+(a[0]<120?-14:6),a[1]+(a[1]<90?-5:14)));
+c.onclick=e=>{const r=c.getBoundingClientRect(),pt=[(e.clientX-r.left)*240/r.width,(e.clientY-r.top)*180/r.height];let ok;if(q.k)ok=[0,1,2].map(i=>seg(pt,q.P[i],q.P[(i+1)%3])).reduce((m,x,i,a)=>x<a[m]?i:m,0)==(q.v+1)%3;else ok=q.P.map(a=>Math.hypot(a[0]-pt[0],a[1]-pt[1])).reduce((m,x,i,a)=>x<a[m]?i:m,0)==q.v;fin(ok)}}
+else if(q.t=='dg'){p.innerHTML=hd+'<div class="row">'+[0,1,2].map(i=>`<canvas id="d${i}" width="90" height="64" style="width:130px;border:3px solid var(--bd);cursor:pointer"></canvas>`).join('')+'</div>';const o=sh([0,1,2]);o.forEach((s,i)=>{const c=$('#d'+i);parts(c.getContext('2d'),s,90,64);c.onclick=()=>fin(s==q.s)})}
+else{const ch=[];p.innerHTML=hd+'<div class="area" id="ar"></div><div id="wd"></div><button id="ck">בדיקה</button>';const dr=()=>{$('#ar').innerHTML=ch.map((w,i)=>`<button class="chip" data-r="${i}">${w}</button>`).join('');$('#wd').innerHTML=q.w.map((w,i)=>ch.includes(i+'|'+w)?'':`<button class="chip" data-a="${i}">${w}</button>`).join('');};
+const ws=q.w.map((w,i)=>i+'|'+w);const dr2=()=>{$('#ar').innerHTML=ch.map((w,i)=>`<button class="chip" data-r="${i}">${w.split('|')[1]}</button>`).join('');$('#wd').innerHTML=ws.map(w=>ch.includes(w)?'':`<button class="chip" data-a="${w}">${w.split('|')[1]}</button>`).join('');
+p.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ch.splice(+b.dataset.r,1);dr2()});p.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ch.push(b.dataset.a);dr2()})};dr2();$('#ck').onclick=()=>fin(ch.map(w=>w.split('|')[1]).join(' ')==q.c)}
+K={};show('#q')}
+// ---- game ----
+let G=null,K={},stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,v:.15+Math.random()*.6,c:pick(['#fff','#8cf','#fd8'])}));
+function play(f){G={fn:f?1:0,exam:!!S.exam&&S.mode!='eng',hp:3,round:1,score:0,px:190,py:200,ens:[],bs:[],ps:[],t:0,cd:0,state:'play',inv:0,seen:[],earned:0,msg:{t:90,s:f?'לילה 1':'סיבוב 1'}};startRound();show()}
+function startRound(){G.total=4+G.round*3;G.spawned=0;G.spT=60}
+function boom(x,y,c,n=10){for(let i=0;i<n;i++)G.ps.push({x,y,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,l:rnd(14,26),c:i%2?c:'#fff'})}
+function fire(){const k=SK[S.eq],x=G.px+9,y=G.py;beep(520,.05);if(G.fn){G.bs.push({x:x-3,y,w:7,h:8,c:'#fa4',p:k.fx==2});return}if(k.fx==1){G.bs.push({x:x-5,y,w:2,h:6,c:k.b},{x:x+3,y,w:2,h:6,c:k.b})}else G.bs.push({x:x-(k.fx==2?2:1),y,w:k.fx==2?4:2,h:k.fx==2?9:6,c:k.b,p:k.fx==2})}
+function upd(dt){for(const s of stars){s.y+=s.v*dt;if(s.y>H){s.y=0;s.x=Math.random()*W}}if(!G||G.state!='play')return;const g=G;g.t+=dt;g.inv-=dt;
+let dx=(K.KeyD?1:0)-(K.KeyA?1:0),dy=(K.KeyS?1:0)-(K.KeyW?1:0);if(dx&&dy){dx*=.7;dy*=.7}g.px=cl(g.px+dx*2*dt,0,W-18);g.py=cl(g.py+dy*2*dt,20,H-20);
+g.cd-=dt;if(K.Space&&g.cd<=0){g.cd=11;fire()}
+if(g.msg)if((g.msg.t-=dt)<=0)g.msg=null;
+g.spT-=dt;if(g.spawned<g.total&&g.spT<=0&&g.ens.length<4+g.round){const r=g.round,tp=pick([0,...(r>=2?[1]:[]),...(r>=3?[2]:[]),...(r>=4?[3]:[])]);g.ens.push({x:rnd(8,W-24),y:-16,t:tp,hp:tp==2?3:1,sp:(.45+.06*r)*(tp==1?1.8:tp==2?.7:1),ph:Math.random()*6,l:String.fromCharCode(65+rnd(0,25))});g.spawned++;g.spT=Math.max(25,75-g.round*5)}
+for(const b of g.bs){b.y-=4*dt}g.bs=g.bs.filter(b=>b.y>-10);
+for(const e of g.ens){e.y+=e.sp*dt;if(e.t==3)e.x+=Math.sin(g.t*.08+e.ph)*1.2*dt;else e.x+=Math.sign(g.px+9-e.x-7)*(e.t==1?.35:.25)*dt;e.x=cl(e.x,0,W-14);if(e.y>H+8){e.y=-16;e.x=rnd(8,W-24)}
+for(const b of g.bs)if(!b.x1&&b.x+b.w>e.x&&b.x<e.x+14&&b.y<e.y+14&&b.y+b.h>e.y){if(!b.p)b.y=-99;e.hp--;boom(e.x+7,e.y+7,'#fa0',4);if(e.hp<=0){e.dead=1;g.score+=10;boom(e.x+7,e.y+7,'#f80',12);beep(200,.1,'sawtooth')}}
+if(!e.dead&&g.inv<=0&&Math.abs(e.x+7-g.px-9)<12&&Math.abs(e.y+7-g.py-8)<12){e.dead=1;boom(e.x+7,e.y+7,'#f33',16);beep(100,.2,'sawtooth');g.state='q';ask(ok=>{if(!ok&&--g.hp<=0)return over();g.state='play';g.inv=70})}}
+g.ens=g.ens.filter(e=>!e.dead);
+if(g.boss&&g.state=='play'){const b=g.boss;b.x=cl(b.x+b.d*1.1*dt,0,W-60);if(b.x<=0||b.x>=W-60)b.d*=-1;b.c-=dt;if(b.c<=0){b.c=90;g.ens.push({x:b.x+23,y:b.y+36,t:0,hp:1,sp:1.1,ph:0,l:'K'})}
+for(const bl of g.bs)if(bl.y<b.y+36&&bl.y+bl.h>b.y&&bl.x+bl.w>b.x&&bl.x<b.x+60){bl.y=-99;b.hp--;boom(bl.x,b.y+36,'#fa0',4)}
+if(b.hp<=0)return win();if(g.inv<=0&&Math.abs(b.x+30-g.px-9)<30&&Math.abs(b.y+18-g.py-8)<22)qhit(g)}
+if(g.state=='play'&&g.spawned>=g.total&&!g.ens.length&&!g.boss){S.pts++;g.earned++;save();beep(990,.3);g.round++;g.msg={t:110,s:`${g.fn?'לילה':'סיבוב'} ${g.round-1} הושלם! +1 ⭐`};if(g.fn&&g.round>5){g.boss={x:170,y:40,hp:30,mx:30,d:1,c:60};g.total=0;g.spawned=0;g.msg={t:130,s:'⚠ ספרינגטראפ מתקרב!'}}else{startRound();g.spT=110}}
+for(const p of g.ps){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}g.ps=g.ps.filter(p=>p.l>0)}
+function qhit(g){g.state='q';ask(ok=>{if(!ok&&--g.hp<=0)return over();g.state='play';g.inv=70})}
+function win(){const g=G,n=!S.own.includes(19);if(n)S.own.push(19);save();g.state='over';beep(990,.4);$('#go').innerHTML=`<h1 style="font-size:clamp(18px,4.5vw,36px)">${n?'🎉 פתחת את גולדן פרדי!':'🏆 ניצחת את ספרינגטראפ!'}</h1><p>${n?'סקין חדש נוסף לך. אפשר לצייד אותו עכשיו!':'גולדן פרדי כבר שלך.'}</p><div class="row"><button onclick="S.eq=19;save();G=null;menu()">⭐ צייד את גולדן פרדי</button><button onclick="G=null;menu()">תפריט</button></div><small style="font-size:.6em;opacity:.7">${FN}</small>`;show('#go')}
+function over(){const g=G;G.state='over';$('#go').innerHTML=`<h1 style="font-size:clamp(20px,5vw,40px)">המשחק נגמר</h1><p>ניקוד: ${g.score} · סיבוב: ${g.round}</p><p class="pts">⭐ הרווחתם ${g.earned} נקודות · סה״כ ${S.pts}</p><div class="row"><button onclick="play(${g.fn})">שחק שוב</button><button onclick="shop()">🛒 חנות</button><button onclick="G=null;menu()">תפריט</button></div>`;show('#go')}
+function txt(s,x,y,c='#fff',a='center'){cx.font="bold 11px 'Courier New',monospace";cx.direction='rtl';cx.textAlign=a;cx.fillStyle='#000';cx.fillText(s,x+1,y+1);cx.fillStyle=c;cx.fillText(s,x,y)}
+function draw(){const fn=G&&G.fn;cx.fillStyle=fn?'#0d0202':'#05010f';cx.fillRect(0,0,W,H);cx.fillStyle=fn?'#2a0a08':'#1a0a3a';cx.fillRect(0,H-30,W,30);
+for(const s of stars){cx.fillStyle=s.c;cx.fillRect(s.x|0,s.y|0,s.v>.5?2:1,s.v>.5?2:1)}
+if(!G)return;const g=G;
+for(const e of g.ens){const x=e.x|0,y=e.y|0;const kc=['#ccd','#fc4','#f55','#7f7'][e.t];cx.fillStyle='#223';cx.fillRect(x+2,y,10,8);cx.fillRect(x+5,y+7,4,8);cx.fillRect(x+8,y+9,5,6);cx.fillStyle=kc;cx.fillRect(x+3,y,8,6);cx.fillRect(x+2,y+1,10,4);cx.fillStyle='#223';cx.fillRect(x+5,y+2,4,2);cx.fillStyle=kc;cx.fillRect(x+6,y+6,2,8);cx.fillRect(x+8,y+9,3,2);cx.fillRect(x+8,y+12,2,2);cx.fillStyle='#fff8';cx.fillRect(x+3,y+1,3,1);cx.fillRect(x+6,y+7,1,5);if(e.t==2){cx.fillStyle='#000';cx.fillRect(x,y-3,14,2);cx.fillStyle='#f33';cx.fillRect(x,y-3,e.hp*14/3,2)}}
+if(g.boss){const b=g.boss,x=b.x|0,y=b.y|0;cx.fillStyle='#5a5a22';cx.fillRect(x+10,y,12,14);cx.fillRect(x+38,y,12,14);cx.fillStyle='#7a7a30';cx.fillRect(x+6,y+12,48,24);cx.fillStyle='#111';cx.fillRect(x+14,y+18,10,8);cx.fillRect(x+36,y+18,10,8);cx.fillStyle='#f33';cx.fillRect(x+17,y+20,4,4);cx.fillRect(x+39,y+20,4,4);cx.fillStyle='#fff';for(let i=0;i<6;i++)cx.fillRect(x+14+i*7,y+30,4,5);cx.fillStyle='#000';cx.fillRect(100,20,200,6);cx.fillStyle='#f33';cx.fillRect(100,20,200*b.hp/b.mx,6);txt('ספרינגטראפ',W/2,36)}
+for(const b of g.bs){if(g.fn){cx.fillStyle='#e8a33a';cx.fillRect(b.x,b.y,7,8);cx.fillStyle='#d33';cx.fillRect(b.x+1,b.y+1,5,5);cx.fillStyle='#fe6';cx.fillRect(b.x+2,b.y+2,2,2);cx.fillRect(b.x+4,b.y+4,2,2)}else{cx.fillStyle=b.c;cx.fillRect(b.x,b.y,b.w,b.h)}}
+if(g.state!='over'&&(g.inv<=0||(g.t|0)%4<2)){ship(cx,g.px,g.py,S.eq,2);cx.fillStyle=(g.t|0)%6<3?'#f80':'#ff0';cx.fillRect(g.px+7,g.py+16,4,3+(g.t|0)%3)}
+for(const p of g.ps){cx.fillStyle=p.c;cx.fillRect(p.x|0,p.y|0,2,2)}
+cx.fillStyle='#000a';cx.fillRect(0,0,W,16);txt(g.fn?`לילה ${Math.min(g.round,5)}/5`:`סיבוב ${g.round}`,W-6,12,'#ffd23f','right');txt(`ניקוד ${g.score}`,W-90,12,'#fff','right');txt(`⭐ ${S.pts}`,W-170,12,'#ffd23f','right');for(let i=0;i<3;i++){cx.fillStyle=i<g.hp?'#f33':'#422';cx.fillRect(6+i*12,4,8,8)}
+if(g.msg)txt(g.msg.s,W/2,H/2-20,'#ffd23f')}
+let last=0;function loop(t){$('#ex').style.display=G&&G.state!='over'?'block':'none';const dt=Math.min(3,(t-last)/16.67||1);last=t;upd(dt);draw();requestAnimationFrame(loop)}
+addEventListener('keydown',e=>{if(G&&G.state=='play'){if(['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code)){e.preventDefault();K[e.code]=1}if(e.code=='Escape'){G=null;K={};menu()}}});
+addEventListener('keyup',e=>{delete K[e.code]});addEventListener('blur',()=>K={});
+menu();requestAnimationFrame(loop);
+</script></body></html>
