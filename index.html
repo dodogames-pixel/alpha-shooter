@@ -30,6 +30,8 @@ body.touch #tc{display:flex;justify-content:space-between;align-items:center;wid
 <div id="w"><canvas id="c"></canvas>
 <div class="ov on" id="menu"></div><div class="ov" id="shop"></div><div class="ov" id="set"></div><div class="ov" id="how"></div><div class="ov" id="q"></div><div class="ov" id="go"></div><div class="ov" id="pm"></div><div class="ov" id="ol"></div><div class="ov" id="skm"></div><div class="ov" id="mm"></div><button id="ex" onclick="G=null;K={};menu()">✖ יציאה</button><button id="adm" onclick="admin()">🛠 אדמין</button><img id="sg" alt="" style="display:none;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;object-fit:cover;object-position:50% 10%;z-index:99;pointer-events:none"><div id="ap"></div><div id="sbp"><button onclick="sbk(0)">🔑 מפתח</button><button onclick="sbk(1)">⚡ מהיר</button><button onclick="sbk(2)">🛡 משוריין</button><button onclick="sbk(3)">〰 זיגזג</button><button onclick="sbk(4)">📄 דף</button><button onclick="sbk(9)">👹 בוס המבחן</button><button onclick="sbk(8)">🧹 נקה</button><button onclick="sbq()">❓ שאלה</button><button onclick="sbs()">⏩ דלג על שאלה</button></div></div>
 <div id="tc"><div id="joy"><div id="knob"></div></div><button id="fb">🔥</button></div>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.5/dist/mqtt.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js';document.head.appendChild(s)"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
 <script>
 const $=s=>document.querySelector(s),cv=$('#c'),cx=cv.getContext('2d'),W=400,H=250;cv.width=W;cv.height=H;cx.imageSmoothingEnabled=false;
 let S={pts:0,own:[0],eq:0,mode:'math',snd:1};
@@ -48,7 +50,9 @@ const SH=[["....a....","...aca...","...aca...","..aacaa..",".baacaab.","bbaaaaab
 const SK=[["קלאסי",['#4af','#fff','#ff4'],0,'#ff0',0],["להבה אדומה",['#e33','#fa0','#fff'],1,'#f80',0],["ירוק רעל",['#3d3','#082','#ff0'],2,'#0f0',0],["סגול קוסמי",['#a4f','#40a','#8ff'],0,'#f8f',0],["זהב מלכותי",['#fc3','#a60','#fff'],1,'#fff',2],["כסף כפול ירי",['#bbb','#555','#f44'],2,'#f44',1],
 ["אגרוף כוכבים",['#a5f','#fd4','#4ff'],2,'#a5f',1],["אנרגיית צללים",['#223','#48f','#f4f'],0,'#48f',2],["קפטן הים",['#d22','#fd5','#fff'],1,'#fd5',0],["לוחם האנרגיה",['#f80','#28f','#ff4'],2,'#ff4',2],["נינג׳ת השקיעה",['#f90','#222','#fff'],0,'#f90',1],["חרב היער",['#2a6','#111','#f55'],1,'#4f8',0],["כלב",['#c84','#841','#fff'],0,'#fc8',0],["חתול",['#fa5','#fff','#4c4'],1,'#fff',1],["קפיברה",['#a74','#642','#fc8'],2,'#8c4',0],["בהשראת פרדי",['#852','#222','#fd4'],1,'#fa4',0],["בהשראת בוני",['#85f','#c33','#fff'],2,'#c8f',0],["בהשראת צ׳יקה",['#fd2','#f80','#f8f'],0,'#fd2',0],["בהשראת פוקסי",['#c33','#fa0','#fff'],1,'#f55',1],["בהשראת גולדן פרדי",['#fd0','#a80','#fff'],1,'#fe5',2],["פנדה",['#eee','#222','#fff'],1,'#fff',0],["שועל",['#f73','#fff','#222'],2,'#fa5',0],["אריה",['#fb3','#a62','#fff'],0,'#fd5',1],["פינגווין",['#223','#fa3','#fff'],1,'#8cf',0],["צב",['#4b4','#8a5','#fd8'],0,'#7e4',0],["דולפין",['#5af','#cde','#fff'],2,'#8ef',1],["בהשראת הפאפט",['#eee','#222','#f5a'],2,'#f5a',0],["בהשראת מנגל",['#eee','#f8a','#fd4'],1,'#f8a',1],["בהשראת בלון בוי",['#38f','#e33','#fff'],0,'#e33',0]].map(a=>({n:a[0],c:a[1],sh:a[2],b:a[3],fx:a[4]}));
 SK.splice(26,3);SK.splice(15,5);SH.push(["....a....","...aaa...","..aacaa..","bbbaaabbb","aaaaaaaaa","a.ab.ba.a","a..a.a..a","...b.b..."]);SK.push({n:'GOLDVR',c:['#ffc82e','#b8742a','#fff6d0'],sh:3,b:'#fff3b0',fx:2});SK[9].b='#4af';SK[9].fx=3;SK.push({n:'DODO',c:['#8a8f9c','#f2b632','#ffffff'],sh:1,b:'#ffe9a8',fx:0});SK.push({n:'KAYA',c:['#3a3532','#cfcac2','#e8808f'],sh:0,b:'#d8d4cc',fx:0});SH.push(["..aaaaa..",".aaaaaaa.",".abbbbba.",".aaaaaaa.",".abbbbba.",".aaacaaa.",".abbbbba.","..aaaaa.."]);SK.push({n:'דף מבחן',c:['#f4f4ea','#6f8fe0','#e33'],sh:4,b:'#4f6',fx:4});SK.push({n:'צוצייק',c:['#f5f3ee','#c9a27a','#e8a0a8'],sh:1,b:'#fff',fx:1});SH.push(["....a....","...aca...","dddd.dddd","dbbdddbbd","dddd.dddd","bbaaaaabb","b.a.a.a.b","..b...b.."]);SK.push({n:'רני',c:['#4af','#fff','#ff4','#111'],sh:5,b:'#ff0',fx:6});SK.push({n:'dor',c:['#3e6a85','#2bb3a3','#e79b82'],sh:2,b:'#7fe0d0',fx:5});SK.push({n:'יונה',c:['#8c93a0','#4a4f5a','#6fc79a'],sh:0,b:'#d6dae2',fx:0});
-function ship(c,x,y,i,s){const k=SK[i],m=SH[k.sh];m.forEach((r,j)=>[...r].forEach((ch,q)=>{if(ch!='.'){c.fillStyle=k.c['abcd'.indexOf(ch)];c.fillRect(x+q*s,y+j*s,s,s)}}))}
+const isBd=()=>{const d=new Date();return d.getMonth()==11&&d.getDate()==14};let BDAY=isBd();setInterval(()=>{BDAY=isBd()},60000);
+function ship(c,x,y,i,s){shipBase(c,x,y,i,s);if(BDAY&&SK[i].n=='dor'){c.fillStyle='#ffe14d';c.fillRect(x+4*s,y,s,s);c.fillStyle='#ff4d8d';c.fillRect(x+4*s,y+s,s,s);c.fillRect(x+3*s,y+2*s,s,s);c.fillRect(x+5*s,y+2*s,s,s);c.fillStyle='#fff';c.fillRect(x+4*s,y+2*s,s,s)}}
+function shipBase(c,x,y,i,s){const k=SK[i],m=SH[k.sh];m.forEach((r,j)=>[...r].forEach((ch,q)=>{if(ch!='.'){c.fillStyle=k.c['abcd'.indexOf(ch)];c.fillRect(x+q*s,y+j*s,s,s)}}))}
 // ---- menus ----
 const MN={math:'🔢 חשבון',sci:'🔬 מדעים',eng:'🔤 אנגלית'};
 function menu(){$('#menu').innerHTML=`<h1>ALPHA SHOOTER</h1><div class="pts">⭐ נקודות: ${S.pts}</div><div class="col"><button onclick="pmenu()" style="border-color:var(--ac)">▶ שחק</button><button onclick="oMenu()">🌐 אונליין</button><button onclick="mmenu()">🎯 מצבים</button><button onclick="shop()">🛒 חנות</button><button onclick="sett()">⚙ הגדרות</button><button onclick="show('#how')">📖 הוראות</button></div>`;show('#menu')}
@@ -278,17 +282,60 @@ if(g.msg)txt(g.msg.s,W/2,H/2-20,'#ffd23f')}
 // ---- online co-op (up to 4) ----
 let NET=null;
 const NC='ABCDEFGHJKLMNPQRSTUVWXYZ',byP=(a,b)=>a.peer<b.peer?-1:1;
-const nVw=()=>NET.r.peers().filter(p=>p.kind=='viewer');
+const nVw=()=>NET.r.peers().filter(p=>p.kind=='viewer'&&(p.isMe||Object.keys(p.presence||{}).length));
 const nHost=ps=>ps.filter(p=>p.presence&&p.presence.hh).sort(byP)[0]||null;
 const nMe=p=>!!p&&p.isMe&&p.sameTab;
 function oMenu(msg){const N=NET,m=msg?`<div style="color:var(--no);max-width:90%">${msg}</div>`:'';
 if(N&&N.code){const ps=nVw(),h=nMe(nHost(ps));$('#ol').innerHTML=`<h2>🌐 לובי: <span class="pts" style="direction:ltr;letter-spacing:4px">${N.code}</span></h2><div>${(nHost(ps)||{presence:{}}).presence.md=='p'?'⚔ מצב PvP':'🤝 מצב שיתופי'} · שחקנים: ${ps.length}/4 · שתפו את הקוד עם החברים</div>${m}<div class="col">${h?'<button onclick="nStart()" style="border-color:var(--ac)">▶ התחל משחק</button>':'<div>ממתינים שהמארח יתחיל...</div>'}<button onclick="nLeave();menu()">יציאה מהלובי</button></div>`}
-else $('#ol').innerHTML=`<h2>🌐 משחק אונליין (עד 4 שחקנים)</h2>${m}<div class="col"><button onclick="nJoin('','c')" style="border-color:var(--ac)">🤝 לובי שיתופי (נגד המפתחות)</button><button onclick="nJoin('','p')" style="border-color:#f84">⚔ לובי PvP (נגד חברים)</button><div><input id="lc" dir="ltr" maxlength="4" placeholder="קוד" style="width:5em;font-size:1em;text-transform:uppercase"> <button onclick="nJoin($('#lc').value)">הצטרף</button></div><button onclick="menu()">חזרה</button></div>`;
+else $('#ol').innerHTML=`<h2>🌐 משחק אונליין (עד 4 שחקנים)</h2>${m}${nst()}<div class="col"><button onclick="nJoin('','c')" style="border-color:var(--ac)">🤝 לובי שיתופי (נגד המפתחות)</button><button onclick="nJoin('','p')" style="border-color:#f84">⚔ לובי PvP (נגד חברים)</button><div><input id="lc" dir="ltr" maxlength="4" placeholder="קוד" style="width:5em;font-size:1em;text-transform:uppercase"> <button onclick="nJoin($('#lc').value)">הצטרף</button></div><button onclick="menu()">חזרה</button></div>`;
 show('#ol')}
+// P2P fallback (PeerJS) for when the page is hosted outside Claude (e.g. GitHub Pages)
+const peerJoin=(name,o)=>new Promise((res,rej)=>{const M={};let me=null,hc=null,conns={},subs=[],lost=[],tm=0,pe,host=!!(o&&o.create),done=0;
+const mrg=(id,p)=>{const t=M[id]=M[id]||{};for(const k in p){if(p[k]===null)delete t[k];else t[k]=p[k]}};
+const fire=()=>{if(tm)return;tm=setTimeout(()=>{tm=0;subs.forEach(f=>{try{f()}catch(e){}})},40)};
+const fail=e=>{if(done)return;done=1;try{pe.destroy()}catch(_){}rej(e)};
+const room={peers:()=>Object.keys(M).map(id=>({peer:id,isMe:id==me,sameTab:id==me,kind:'viewer',presence:M[id]})),
+presence:async p=>{mrg(me,p);const m={t:'u',id:me,p};if(host){for(const c of Object.values(conns))if(c.open)c.send(m)}else if(hc&&hc.open)hc.send(m);fire()},
+onPeers:f=>{subs.push(f);return()=>{subs=subs.filter(x=>x!==f)}},onLost:f=>lost.push(f),leave:async()=>{try{pe.destroy()}catch(e){}}};
+const ok=()=>{if(!done){done=1;res(room)}};
+setTimeout(()=>fail(new Error('timeout')),9000);
+if(host){pe=new Peer(name);pe.on('open',id=>{me=id;M[me]={};ok()});pe.on('error',e=>fail(new Error(e.type=='unavailable-id'?'taken':e.type)));
+pe.on('connection',c=>{if(Object.keys(conns).length>=3){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return}
+conns[c.peer]=c;c.on('open',()=>{M[c.peer]=M[c.peer]||{};c.send({t:'s',st:M});for(const o2 of Object.values(conns))if(o2!==c&&o2.open)o2.send({t:'u',id:c.peer,p:{}});fire()});
+c.on('data',m=>{if(m.t=='u'){mrg(c.peer,m.p);for(const o2 of Object.values(conns))if(o2!==c&&o2.open)o2.send({t:'u',id:c.peer,p:m.p});fire()}});
+c.on('close',()=>{delete conns[c.peer];delete M[c.peer];for(const o2 of Object.values(conns))if(o2.open)o2.send({t:'l',id:c.peer});fire()})})}
+else{pe=new Peer();pe.on('error',e=>{if(done)lost.forEach(f=>f());else fail(new Error(e.type))});
+pe.on('open',id=>{me=id;M[me]={};hc=pe.connect(name,{reliable:true});
+hc.on('data',m=>{if(m.t=='s'){for(const k in m.st)if(k!=me)M[k]=m.st[k];ok()}else if(m.t=='u'){if(m.id!=me)mrg(m.id,m.p);fire()}else if(m.t=='l'){delete M[m.id];fire()}else if(m.t=='full')fail(new Error('full'))});
+hc.on('close',()=>{if(done)lost.forEach(f=>f());else fail(new Error('closed'))})})}
+});
+const BR=[['Eclipse','wss://mqtt.eclipseprojects.io/mqtt'],['HiveMQ','wss://broker.hivemq.com:8884/mqtt'],['EMQX','wss://broker.emqx.io:8084/mqtt']];
+let BS=null,BP=null;
+function probe(){if(BP&&Date.now()-BP.t<60000)return BP.p;const p=Promise.all(BR.map(([n,u])=>new Promise(r=>{if(!window.mqtt)return r({n,u,ok:0,e:'no lib'});const t0=performance.now();let c,d=0;const fin=(ok,e)=>{if(d)return;d=1;try{c.end(true)}catch(_){}r({n,u,ok,ms:Math.round(performance.now()-t0),e})};try{c=mqtt.connect(u,{clientId:'as_pr'+Math.random().toString(36).slice(2,8),connectTimeout:3500,reconnectPeriod:0,keepalive:10})}catch(e){return fin(0,'error')}c.on('connect',()=>fin(1));c.on('error',()=>fin(0,'error'));c.on('close',()=>fin(0,'closed'));setTimeout(()=>fin(0,'timeout'),4000)}))).then(a=>{BS=a;if(!G&&!NET&&$('#ol').classList.contains('on'))oMenu();return a});BP={t:Date.now(),p};return p}
+const nst=()=>{const v=`<div><small style="opacity:.7">גרסה 8 · mqtt ${window.mqtt?'✔':'✖'} · peerjs ${window.Peer?'✔':'✖'}</small></div>`;if(!window.mqtt)return v+'<div style="color:var(--no);font-size:.8em;max-width:90%">ספריית החיבור לא נטענה – ייתכן שהאתר שמספק אותה חסום ברשת הזו.</div>';if(!BS){probe();return v+'<small>בודק חיבור לשרתים...</small>'}return v+'<div>'+BS.map(b=>`<small style="color:${b.ok?'#6f6':'#f66'};margin:0 4px">${b.ok?'✔':'✖'} ${b.n}${b.ok?' '+b.ms+'ms':' ('+b.e+')'}</small>`).join('')+'</div>'+(BS.some(b=>b.ok)?'':'<div style="color:var(--no);font-size:.8em;max-width:90%">הרשת שלך חוסמת את שרתי האונליין (רשת בית ספר / סינון?). נסו hotspot מהטלפון או רשת אחרת.</div>')};
+const mqJoin=(name,o,url)=>new Promise((res,rej)=>{const me='p'+Math.random().toString(36).slice(2,9),base='alphashooter1/'+name,M={[me]:{}};let subs=[],lost=[],tm=0,done=0,left=0,c;
+const mrg=(id,p)=>{const t=M[id]=M[id]||{};for(const k in p){if(p[k]===null)delete t[k];else t[k]=p[k]}};
+const fire=()=>{if(tm)return;tm=setTimeout(()=>{tm=0;subs.forEach(f=>{try{f()}catch(e){}})},40)};
+const pub=(t,m)=>{try{c.publish(base+'/'+t,JSON.stringify(m))}catch(e){}};
+const fail=e=>{if(done)return;done=1;pub('c',{t:'l',id:me});try{c.end(true)}catch(_){}rej(e)};
+const room={peers:()=>Object.keys(M).map(id=>({peer:id,isMe:id==me,sameTab:id==me,kind:'viewer',presence:M[id]})),
+presence:async p=>{mrg(me,p);pub('u',{id:me,p});fire()},onPeers:f=>{subs.push(f);return()=>{subs=subs.filter(x=>x!==f)}},onLost:f=>lost.push(f),
+leave:async()=>{left=1;pub('c',{t:'l',id:me});try{c.end()}catch(e){}}};
+setTimeout(()=>fail(new Error('timeout')),6000);
+try{c=mqtt.connect(url,{clientId:'as_'+me,keepalive:10,reconnectPeriod:0,connectTimeout:3500,clean:true,will:{topic:base+'/c',payload:JSON.stringify({t:'l',id:me}),qos:0,retain:false}})}catch(e){rej(e);return}
+c.on('connect',()=>{c.subscribe(base+'/#',{qos:0},err=>{if(err)return fail(err);pub('c',{t:'h',id:me});setTimeout(()=>{if(done)return;const n=Object.keys(M).length-1;if(o&&o.create&&n>0)return fail(new Error('taken'));if(!(o&&o.create)&&n==0)return fail(new Error('peer-unavailable'));if(n>=4)return fail(new Error('full'));done=1;res(room)},1200)})});
+c.on('message',(t,buf)=>{let m;try{m=JSON.parse(buf.toString())}catch(e){return}if(!m||m.id==me)return;if(t.endsWith('/u')){mrg(m.id,m.p);fire()}else if(t.endsWith('/c')){if(m.t=='h'){M[m.id]=M[m.id]||{};pub('u',{id:me,p:M[me]});fire()}else if(m.t=='l'){delete M[m.id];fire()}}});
+c.on('error',e=>{if(!done)fail(e)});
+c.on('close',()=>{if(done){if(!left)lost.forEach(f=>f())}else fail(new Error('closed'))})});
+const P2P={join:async(name,o)=>{let err=null,clean=null;const chk=e=>{if(e.message=='taken'||e.message=='full')throw e;if(e.message=='peer-unavailable')clean=e;else err=e};
+if(window.mqtt)for(const u of(BS&&BS.some(b=>b.ok)?BS.filter(b=>b.ok).map(b=>b.u):BR.map(b=>b[1]))){try{return await mqJoin(name,o,u)}catch(e){chk(e)}}
+if(window.Peer){try{return await peerJoin(name,o)}catch(e){chk(e)}}
+throw clean||err||new Error('no backend')}};
 async function nJoin(code,mode){code=(code||'').trim().toUpperCase();const mkd=!code;if(mkd)code=Array.from({length:4},()=>NC[rnd(0,23)]).join('');else if(!/^[A-Z]{4}$/.test(code)){oMenu('קוד לא תקין (4 אותיות)');return}
-oMenu('מתחבר...');let room=null;try{room=await claude.use('room')}catch(e){}
-if(!room){oMenu('אונליין לא זמין כאן. צריך להיות מחובר עם גישה לדף (שתפו את הדף עם החברים).');return}
-try{const r=await room.join('as-'+code.toLowerCase());NET={r,code,bid:0,f:0,ens:[],c:[],rd:1,sc:0,np:1,used:new Set(),sn:null,sm:{},bf:{},eb:[],em:{},rb:{},hc:[],sg:'',t0:Date.now()};await r.presence({sk:S.eq,st:'l'});if(mkd)await r.presence({hh:1,md:mode||'c'});NET.un=r.onPeers(nPeers)}catch(e){NET=null;oMenu('החיבור ללובי נכשל');return}
+oMenu('מתחבר...');if(window.mqtt)await probe();let room=null;try{room=await claude.use('room')}catch(e){}
+if(!room&&(window.mqtt||window.Peer))room=P2P;
+if(!room){oMenu('אונליין לא זמין: לא נטען שום שירות חיבור. אם הדף על GitHub – ודאו שהעליתם את הקובץ החדש ורעננו (Ctrl+F5).');return}
+try{const nm='as-'+code.toLowerCase(),r=await(room===P2P?room.join(nm,{create:mkd}):room.join(nm));if(r.onLost)r.onLost(()=>{G=null;nLeave();oMenu('החיבור לשרת נותק – נסו ליצור לובי מחדש')});NET={r,code,bid:0,f:0,ens:[],c:[],rd:1,sc:0,np:1,used:new Set(),sn:null,sm:{},bf:{},eb:[],em:{},rb:{},hc:[],sg:'',t0:Date.now()};await r.presence({sk:S.eq,st:'l'});if(mkd)await r.presence({hh:1,md:mode||'c'});NET.un=r.onPeers(nPeers)}catch(e){NET=null;oMenu(e&&e.message=='full'?'הלובי מלא (עד 4 שחקנים)':e&&e.message=='taken'?'הקוד תפוס, נסו שוב':'החיבור ללובי נכשל'+(e&&e.message=='peer-unavailable'?' – הקוד לא נמצא':' ('+((e&&e.message)||'?')+') – בדקו את החיבור לאינטרנט'));return}
 oMenu()}
 function nLeave(){const N=NET;NET=null;if(N){try{N.un&&N.un();N.r.leave()}catch(e){}}}
 function nClaim(ps){const N=NET;if(!ps.length||nHost(ps)||Date.now()-N.t0<2500)return;const f=ps.slice().sort(byP)[0];if(nMe(f))N.r.presence({hh:1})}
@@ -299,7 +346,7 @@ function nStart(){const N=NET;if(!N)return;const ps0=nVw(),h0=nHost(ps0);if(h0&&
 function nRound(){const N=NET;N.sp=0;N.spT=100;N.tot=Math.round((4+N.rd*3)*(1+.5*(N.np-1)))}
 function nBegin(){const N=NET;N.init=0;N.ens=[];N.eid=0;N.rd=1;N.sc=0;N.used=new Set();nRound();N.spT=60;const hb=nHost(nVw()),pv=hb&&hb.presence.md=='p',ix=nVw().slice().sort(byP).findIndex(nMe);N.mode=pv?'p':'c';N.side=ix%2;N.hs={};N.seen={};
 G={net:1,pvp:pv?1:0,state:'play',round:pv?3:1,seen:[],exam:false,sb:0,admin:0,fn:0,hp:3,px:pv?60+(ix*90)%280:190,py:pv&&N.side?30:200,inv:60,t:0,cd:0,bs:[],ps:[],score:0,earned:0,msg:{t:90,s:'סיבוב 1'}};K={};show()}
-function dkey(x,y,t){if(t==4){cx.fillStyle='#223';cx.fillRect(x+1,y+2,12,14);cx.fillStyle='#f4f4ea';cx.fillRect(x+1,y,12,14);cx.fillStyle='#e33';cx.fillRect(x+3,y+10,5,2);return}
+function dkey(x,y,t,hp){if(t==2&&hp!=null){cx.fillStyle='#000';cx.fillRect(x,y-3,14,2);cx.fillStyle='#f33';cx.fillRect(x,y-3,Math.max(0,hp)*14/3,2)}if(t==4){cx.fillStyle='#223';cx.fillRect(x+1,y+2,12,14);cx.fillStyle='#f4f4ea';cx.fillRect(x+1,y,12,14);cx.fillStyle='#e33';cx.fillRect(x+3,y+10,5,2);return}
 const kc=['#ccd','#fc4','#f55','#7f7'][t]||'#ccd';cx.fillStyle='#223';cx.fillRect(x+2,y,10,8);cx.fillRect(x+5,y+7,4,8);cx.fillRect(x+8,y+9,5,6);cx.fillStyle=kc;cx.fillRect(x+3,y,8,6);cx.fillRect(x+2,y+1,10,4);cx.fillStyle='#223';cx.fillRect(x+5,y+2,4,2);cx.fillStyle=kc;cx.fillRect(x+6,y+6,2,8);cx.fillRect(x+8,y+9,3,2);cx.fillRect(x+8,y+12,2,2)}
 function nEns(N,host){return host?N.ens:(N.sn?(N.sn.e||[]).map(a=>({id:a[0],x:a[1],y:a[2],t:a[3],hp:a[4]})):[])}
 function dbul(b,t,c=cx){if(b.ball){const w=(t|0)%6<3?3:2;c.fillStyle='#4af4';c.fillRect(b.x-w,b.y-w,b.w+2*w,b.h+2*w);c.fillStyle='#4af';c.fillRect(b.x+2,b.y,4,8);c.fillRect(b.x,b.y+2,8,4);c.fillRect(b.x+1,b.y+1,6,6);c.fillStyle='#cff';c.fillRect(b.x+2,b.y+2,3,3)}else if(b.gl){c.fillStyle='#111';c.fillRect(b.x,b.y+1,5,4);c.fillRect(b.x+7,b.y+1,5,4);c.fillRect(b.x+5,b.y+2,2,1);c.fillStyle='#fff';c.fillRect(b.x+1,b.y+2,3,2);c.fillRect(b.x+8,b.y+2,3,2)}else if(b.ap){c.font="bold 10px 'Courier New'";c.direction='ltr';c.textAlign='center';c.fillStyle='#000';c.fillText(b.ap,b.x+6,b.y+9);c.fillStyle=b.c;c.fillText(b.ap,b.x+5,b.y+8)}else{c.fillStyle=b.c;c.fillRect(b.x,b.y,b.w,b.h)}}
@@ -360,7 +407,7 @@ const nSend=(N,P)=>{const sg=JSON.stringify(P);if(sg!==N.sg){N.sg=sg;N.r.presenc
 function nOver(){const g=G;$('#go').innerHTML=`<h1 style="font-size:clamp(20px,5vw,40px)">המשחק נגמר</h1><p>סיבוב: ${g.round} · ניקוד: ${g.score}</p><p class="pts">⭐ הרווחתם ${g.earned} נקודות · סה״כ ${S.pts}</p><div class="row"><button onclick="G=null;menu()">תפריט</button></div>`;show('#go')}
 function ndraw(){const g=G,N=NET;if(!N)return;const ps=nVw(),rem=ps.filter(p=>!nMe(p)),host=nMe(nHost(ps));
 const hpn=nHost(ps),se=hpn&&hpn.presence.e;if(!host&&se&&se!==N.le2){N.le2=se;N.eb.push({t:performance.now(),m:se});if(N.eb.length>10)N.eb.shift()}
-for(const e of(host?N.ens:nEi(N)))dkey(e.x|0,e.y|0,e.t)
+for(const e of(host?N.ens:nEi(N)))dkey(e.x|0,e.y|0,e.t,e.hp)
 rem.forEach(p=>{const q=p.presence;if(q.st=='d')return;const m=nSm(N,p);ship(cx,m.x|0,m.y|0,q.sk|0,2);for(const t of nRb(N,p,ID))dbul(rbul(SK[q.sk|0],t[1],t[2]|0),G.t)});
 for(const b of g.bs)dbul(b,g.t)
 for(const p of g.ps){cx.fillStyle=p.c;cx.fillRect(p.x|0,p.y|0,2,2)}
